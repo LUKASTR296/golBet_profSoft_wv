@@ -1,7 +1,9 @@
-﻿@* GolBet.Web/Views/Matches/Detail.cshtml *@
+﻿
+@* GolBet.Web/Views/Matches/Detail.cshtml *@
 @using GolBet.Entities.Enums
 @using GolBet.Web.Helpers
 @model GolBet.Services.DTOs.MatchDetailDto
+
 @{
     ViewData["Title"] = $"{Model.HomeTeamName} vs {Model.AwayTeamName}";
 }
@@ -16,6 +18,7 @@
 <div class="card shadow-sm">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>📅 @Model.Date.ToColombiaTime().ToString("dddd dd MMM yyyy · h:mm tt")</span>
+
         @switch (Model.Status)
         {
             case MatchStatus.Scheduled:
@@ -59,6 +62,7 @@
         <hr />
 
         <h5 class="text-center mb-3">Cuotas</h5>
+
         <div class="row g-3 justify-content-center">
             <div class="col-md-3">
                 <div class="border rounded text-center py-3">
@@ -66,12 +70,14 @@
                     <div class="fs-3 fw-bold">@Model.HomeOdds.ToString("0.00")</div>
                 </div>
             </div>
+
             <div class="col-md-3">
                 <div class="border rounded text-center py-3">
                     <div class="text-muted">X · Empate</div>
                     <div class="fs-3 fw-bold">@Model.DrawOdds.ToString("0.00")</div>
                 </div>
             </div>
+
             <div class="col-md-3">
                 <div class="border rounded text-center py-3">
                     <div class="text-muted">2 · @Model.AwayTeamName</div>
@@ -79,14 +85,18 @@
                 </div>
             </div>
         </div>
+
         @if (Model.Status == MatchStatus.Scheduled)
         {
             @if (User.IsInRole("Apostador"))
             {
                 <hr />
+
                 <h5 class="text-center mb-3">🎯 Haz tu apuesta</h5>
+
                 <form asp-controller="Bets" asp-action="Place" method="post"
                       class="col-md-8 mx-auto">
+
                     <input type="hidden" name="MatchId" value="@Model.Id" />
 
                     <div class="input-group mb-3">
@@ -103,12 +113,14 @@
                                 1 · @Model.HomeOdds.ToString("0.00")
                             </button>
                         </div>
+
                         <div class="col">
                             <button type="submit" name="Pick" value="Draw"
                                     class="btn btn-outline-success w-100">
                                 X · @Model.DrawOdds.ToString("0.00")
                             </button>
                         </div>
+
                         <div class="col">
                             <button type="submit" name="Pick" value="Away"
                                     class="btn btn-outline-success w-100">
@@ -116,6 +128,7 @@
                             </button>
                         </div>
                     </div>
+
                     <small class="text-muted d-block text-center mt-2">
                         Elige tu monto y haz clic en la cuota para apostar
                     </small>
@@ -134,9 +147,30 @@
 
     <div class="card-footer d-flex justify-content-between align-items-center">
         <small class="text-muted">🎟️ @Model.TotalBets apuestas realizadas</small>
+
         @if (User.IsInRole("Admin"))
         {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Editar</a>
+            <div>
+                @if (Model.Status == MatchStatus.Scheduled)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id"
+                       class="btn btn-outline-primary">Editar</a>
+
+                    <form asp-action="Start" asp-route-id="@Model.Id" method="post"
+                          class="d-inline"
+                          onsubmit="return confirm('¿Iniciar el partido? Las apuestas quedarán cerradas.');">
+
+                        <button type="submit" class="btn btn-warning">
+                            Iniciar partido
+                        </button>
+                    </form>
+                }
+                else if (Model.Status == MatchStatus.InProgress)
+                {
+                    <a asp-action="Close" asp-route-id="@Model.Id"
+                       class="btn btn-danger">Cerrar partido</a>
+                }
+            </div>
         }
     </div>
 </div>

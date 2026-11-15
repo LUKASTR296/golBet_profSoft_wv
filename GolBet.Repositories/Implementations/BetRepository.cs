@@ -1,4 +1,4 @@
-﻿// GolBet.Repositories/Implementations/BetRepository.cs
+﻿
 using GolBet.Entities;
 using GolBet.Entities.Enums;
 using GolBet.Repositories.Data;
@@ -24,5 +24,11 @@ public class BetRepository : GenericRepository<Bet>, IBetRepository
                 .ThenInclude(m => m.AwayTeam)
             .OrderByDescending(b => b.CreatedDate)
             .AsNoTracking()
+            .ToListAsync();
+
+    public async Task<List<Bet>> GetPendingByMatchAsync(int matchId)
+        => await _dbSet
+            .Where(b => b.MatchId == matchId && b.Status == BetStatus.Pending)
+            .Include(b => b.User)
             .ToListAsync();
 }
