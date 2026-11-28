@@ -1,4 +1,4 @@
-﻿// GolBet.Services/Implementations/BetService.cs
+﻿
 using AutoMapper;
 using GolBet.Entities;
 using GolBet.Entities.Enums;
@@ -6,6 +6,7 @@ using GolBet.Repositories.Interfaces;
 using GolBet.Services.DTOs;
 using GolBet.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace GolBet.Services.Implementations;
 
@@ -15,17 +16,20 @@ public class BetService : IBetService
     private readonly IMatchRepository _matchRepository;
     private readonly UserManager<AppUser> _userManager;
     private readonly IMapper _mapper;
+    private readonly ILogger<BetService> _logger;
 
     public BetService(
         IBetRepository betRepository,
         IMatchRepository matchRepository,
         UserManager<AppUser> userManager,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<BetService> logger)
     {
         _betRepository = betRepository;
         _matchRepository = matchRepository;
         _userManager = userManager;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task PlaceBetAsync(string userId, BetFormDto dto)
@@ -61,11 +65,10 @@ public class BetService : IBetService
             _ => throw new InvalidOperationException("Selección inválida.")
         };
 
-        // Rule #2 (second half): deduct the stake...
+        // Rule #2 (second half): deduct the stake
         user.Balance -= dto.Amount;
 
-        // ...and record the bet. ONE SaveChanges -> ONE transaction:
-        // the tracked user update and the new bet travel together.
+        // Record the bet
         var bet = new Bet
         {
             MatchId = dto.MatchId,
@@ -76,9 +79,17 @@ public class BetService : IBetService
             Status = BetStatus.Pending
         };
 
-        await _betRepository.AddAsync(bet);   // SaveChangesAsync happens here
+        // SaveChangesAsync happens here
+        await _betRepository.AddAsync(bet);
+
+        // Log only after the bet has been saved successfully
+        _logger.LogInformation(
+            "Bet placed: user {UserId} bet {Amount} on {Pick} " +
+            "for match {MatchId} at odds {Odds}",
+            userId, dto.Amount, dto.Pick, dto.MatchId, oddsAtPlacement);
     }
 
     public async Task<IEnumerable<BetDto>> GetMyBetsAsync(string userId)
-        => _mapper.Map<IEnumerable<BetDto>>(await _betRepository.GetByUserAsync(userId));
+        => _mapper.Map<IEnumerable<BetDto>>(
+            await _betRepository.GetByUserAsync(userId));
 }
